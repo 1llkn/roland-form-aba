@@ -1,0 +1,157 @@
+{% macro t(p) %}{{ p[1] }}{% endmacro %}
+{% macro head(p) %}<div class="head"><span class="eb">{{ p[0] }}</span><h2>{{ p[1] }}</h2></div>{% endmacro %}
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="{{ c.credit }}">
+<title>{{ c.name }} | {{ u.archive[1] }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,500;0,700;1,500&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+Thai:wght@400;600&family=Sarabun:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="locked" data-bgm="{{ url_for('static', filename='audio/bgm.mp3') }}" data-click="{{ url_for('static', filename='audio/click.mp3') }}" data-invite="{{ url_for('static', filename='audio/invite.mp3') }}">
+<div id="gate">
+  <div class="dust"></div>
+  <button class="invite" id="openBook" aria-label="Open the invitation">
+    <img src="{{ url_for('static', filename='img/Invitation.jpg') }}" alt="Library of Ruina invitation"></button>
+  <p class="hint">{{ t(u.accept) }}</p>
+</div>
+<div id="progress"></div>
+<div id="flash" aria-hidden="true"></div>
+<div id="lightbox" hidden><button id="lbClose" aria-label="Close">&times;</button>
+  <button class="lb-nav" id="lbPrev" aria-label="Previous">&#8249;</button>
+  <figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure>
+  <button class="lb-nav" id="lbNext" aria-label="Next">&#8250;</button></div>
+
+<div class="controls">
+  <div class="mixer">
+    <button id="soundBtn" aria-pressed="true">{{ t(u.sound) }} <b id="soundState">on</b></button>
+    <input id="vol" type="range" min="0" max="100" value="70" aria-label="ระดับเสียงเพลง">
+  </div>
+</div>
+
+<header class="hero" style="--bg:url('{{ url_for('static', filename='img/CoverRoland.jpg') }}')">
+  <canvas id="viz" aria-hidden="true"></canvas>
+  <div class="hero-top"><span>{{ t(u.archive) }}</span><span>No. 009</span></div>
+  <div class="hero-inner">
+    <p class="kick">{{ t(c.title) }}</p>
+    <h1>{{ c.name }}</h1>
+    <blockquote>{{ t(c.quote) }}</blockquote>
+    <dl class="meta">{% for k, v in c.facts[:3] %}<div><dt>{{ t(k) }}</dt><dd>{{ t(v) }}</dd></div>{% endfor %}</dl>
+  </div>
+</header>
+
+<nav class="shelf" aria-label="Sections">
+  <b class="mark">{{ c.name }}</b>
+  <a href="#appearance">{{ t(u.appearance) }}</a>
+  <a href="#personality">{{ t(u.personality) }}</a>
+  <a href="#story">{{ t(u.story) }}</a>
+  <a href="#battle">{{ t(u.battle) }}</a>
+  <a href="#pages">{{ t(u.pages) }}</a>
+  <a href="#scenes">{{ t(u.scenes) }}</a>
+</nav>
+
+<main>
+  <section id="appearance" class="wrap">
+    {{ head(u.appearance) }}
+    <div class="two">
+      <div class="stage">
+        {% for f in c.forms %}<img class="form{% if loop.first %} on{% endif %}" data-key="{{ f.key }}"
+          src="{{ url_for('static', filename='img/' ~ f.img) }}" alt="{{ c.name }}, {{ f.label[0] }}">{% endfor %}
+      </div>
+      <div>
+        <p class="lead">{{ t(c.appearance) }}</p>
+        <div class="tabs" role="tablist">
+          {% for f in c.forms %}<button role="tab" data-key="{{ f.key }}" data-note="{{ f.note[1] }}"
+            aria-selected="{{ 'true' if loop.first else 'false' }}">{{ t(f.label) }}</button>{% endfor %}
+        </div>
+        <p class="note" id="note">{{ t(c.forms[0].note) }}</p>
+        <dl class="facts">{% for k, v in c.facts %}<div><dt>{{ t(k) }}</dt><dd>{{ t(v) }}</dd></div>{% endfor %}</dl>
+      </div>
+    </div>
+  </section>
+
+  <section id="personality" class="wrap">
+    {{ head(u.personality) }}
+    <div class="persona">
+      <figure class="pfig"><img src="{{ url_for('static', filename='img/RolandPortrait2.jpg') }}" alt="{{ c.name }}" loading="lazy"></figure>
+      <div class="books">
+        {% for ttl, d in c.personality %}<article class="book"><h3>{{ t(ttl) }}</h3><p>{{ t(d) }}</p></article>{% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section id="story" class="wrap">
+    {{ head(u.story) }}
+    <div class="reader">
+      <ol class="toc">
+        {% for ch in c.chapters %}<li><button class="tocb{% if loop.first %} sel{% endif %}" data-i="{{ loop.index0 }}">
+          <span class="no">{{ '%02d'|format(loop.index) }}</span><span class="ti">{{ ch.ep[1] }}</span><span class="en">{{ ch.ep[0] }}</span></button></li>{% endfor %}
+      </ol>
+      <div class="paper">
+        {% for ch in c.chapters %}
+        <article class="chap{% if loop.first %} on{% endif %}" data-i="{{ loop.index0 }}">
+          {% if ch.img %}<figure><img src="{{ url_for('static', filename='img/' ~ ch.img) }}" alt="" loading="lazy">
+            {% if ch.cap %}<figcaption>{{ ch.cap }}</figcaption>{% endif %}</figure>{% endif %}
+          <div class="txt">
+            <p class="kick">{{ t(u.chapter) }} {{ loop.index }} &middot; {{ ch.ep[0] }}</p>
+            <h3>{{ ch.ep[1] }}</h3>
+            {% for p in ch.text %}<p>{{ p }}</p>{% endfor %}
+          </div>
+        </article>{% endfor %}
+        <div class="pn"><button id="prevCh" aria-label="Previous chapter">&#8249;</button><span id="chCount">1 / {{ c.chapters|length }}</span><button id="nextCh" aria-label="Next chapter">&#8250;</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="battle" class="wrap">
+    {{ head(u.battle) }}
+    <div class="battle">
+      <div class="arena">
+        {% for s in c.sprites %}<img class="sprite{% if loop.first %} on{% endif %}" data-key="{{ s.key }}"
+          src="{{ url_for('static', filename='img/' ~ s.img) }}" alt="{{ s.label[0] }}">{% endfor %}
+        <div class="floor"></div><div class="tag" id="spriteTag">{{ t(c.sprites[0].label) }}</div>
+      </div>
+      <div class="moves">
+        <p class="hintline">{{ t(u.battle_hint) }}</p>
+        {% for s in c.sprites %}<button class="mv{% if loop.first %} sel{% endif %}" data-key="{{ s.key }}" data-snd="{{ s.snd }}">
+          <i class="{% if s.kind %}d-{{ s.kind }}{% endif %}"></i>{{ t(s.label) }}</button>{% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section id="pages" class="wrap">
+    {{ head(u.pages) }}
+    <div class="chips" id="chips">
+      <button class="chip on" data-k="all">{{ t(u.all) }}</button>
+      {% for k in ["Slash","Pierce","Blunt","Block"] %}<button class="chip d-{{ k|lower }}" data-k="{{ k|lower }}"><i></i>{{ k }}</button>{% endfor %}
+    </div>
+    <div class="pages">
+      {% for p in c.pages %}
+      <article class="page" data-kinds="{% for k, r in p.dice %}{{ k|lower }} {% endfor %}">
+        <span class="cost">{{ p.cost }}</span><h3>{{ p.name }}</h3>
+        <img src="{{ url_for('static', filename='img/' ~ p.img) }}" alt="{{ p.name }}" loading="lazy">
+        <ul class="dice">{% for kind, rng in p.dice %}<li class="d-{{ kind|lower }}"><i></i><b>{{ rng }}</b><span>{{ kind }}</span></li>{% endfor %}</ul>
+        <p>{{ t(p.text) }}</p>
+      </article>{% endfor %}
+    </div>
+  </section>
+
+  <section id="scenes" class="wrap">
+    {{ head(u.scenes) }}
+    <div class="scenes">
+      {% for s in c.scenes %}<figure class="shot" tabindex="0">
+        <img src="{{ url_for('static', filename='img/' ~ s.img) }}" alt="{{ s.cap[0] }}" loading="lazy">
+        <figcaption>{{ t(s.cap) }}</figcaption></figure>{% endfor %}
+    </div>
+  </section>
+</main>
+
+<footer><p class="fq">{{ t(c.quote) }}</p><p class="fn">{{ c.name }} &middot; {{ t(u.archive) }}</p><p class="credit">{{ t(u.madeby) }} <b>{{ c.credit }}</b></p></footer>
+<script src="{{ url_for('static', filename='audio.js') }}"></script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
